@@ -87,9 +87,9 @@ npx skills add xylarshayu/local-visual-plan -s present # only the base skill
 ```
 
 The repo follows the open [Agent Skills](https://agentskills.io) layout, so
-the [skills.sh](https://skills.sh) CLI installs it. `present-plan` and
-`present-recap` are thin adapters that use the engine from the sibling
-`present` install, so install them alongside it (the default does).
+the [skills.sh](https://skills.sh) CLI installs it. Installed this way, `present-plan` and `present-recap` are thin adapters that
+use the engine from the sibling `present` install, so install them alongside
+it (the default does).
 
 Or from a clone:
 
@@ -100,8 +100,9 @@ Or from a clone:
 `install.sh` is POSIX `sh` and idempotent. It copies all three skills into
 `~/.claude/skills/` (Claude Code) and `~/.agents/skills/` (the shared path
 read by Codex, Gemini CLI, Cursor, OpenCode and Copilot), giving each adapter
-its own copy of the engine so no install depends on another. It first removes
-installs under the project's earlier skill names (`visual-plan`,
+its own copy of the engine so no install depends on another. Any `present`,
+`present-plan` or `present-recap` folder already there is replaced. It also
+removes installs under the project's earlier skill names (`visual-plan`,
 `visual-recap`, `presentation-plan`, `presentation-recap`) so an old and a new
 skill never both trigger. It deletes those folders without asking, and
 BuilderIO's skills use the first two names, so move those aside first if you

@@ -2,8 +2,8 @@
 
 Three agent skills and a Node renderer with no npm dependencies that turn a
 plan, a git diff or any topic into **one self-contained HTML page** you review
-in a browser. The page opens from `file://`, the renderer puts nothing remote
-in it, and your notes go back to the agent as text you copy.
+in a browser. The page opens from `file://`, the renderer adds nothing that
+loads from the network, and your notes go back to the agent as text you copy.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.png">
@@ -89,7 +89,7 @@ code, so the source stays readable anywhere.
     <td valign="top">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/assets/block-code-dark.png">
-        <img alt="A code block with a file name, line numbers, three highlighted lines and a note under each." src="docs/assets/block-code-light.png">
+        <img alt="A code block with a file name, line numbers, two highlighted ranges and three line notes." src="docs/assets/block-code-light.png">
       </picture>
       <br><sub><code>code</code> with line notes</sub>
     </td>
@@ -116,8 +116,9 @@ code, so the source stays readable anywhere.
    select some text, and pin a note to it. Answer the open questions. Tick
    files as viewed. Everything is kept in that browser's `localStorage`.
 2. **Export.** One button gives you a Markdown blob that starts
-   `<!-- presentation-feedback v2 -->`: each note with the anchor it sits on
-   and a short excerpt, each answer with its question. The page sends
+   `<!-- presentation-feedback v2 -->`: the checklist with what you ticked,
+   each note with the anchor it sits on and a short excerpt, each answer with
+   its question. The page sends
    nothing; you copy the text.
 3. **Paste it to the agent.** The skill resolves every anchor to exact source
    lines through a map embedded in the page, edits the Markdown, and renders
@@ -149,7 +150,7 @@ A recap works the same way, with a Viewed box on each file:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/recap-dark.png">
-  <img alt="A recap page: per-file diff tabs for a commit, two files ticked as viewed, and the diff of render.mjs open." src="docs/assets/recap-light.png">
+  <img alt="A recap page: the tree of changed files with a note on each, then per-file diff tabs with two files ticked as viewed and the diff of github-md.mjs open." src="docs/assets/recap-light.png">
 </picture>
 
 <sub><a href="examples/recap/recap.md"><code>examples/recap/recap.md</code></a>: a recap of commit <code>e4a8ac8</code> of this repo.</sub>
@@ -177,19 +178,21 @@ npx skills add xylarshayu/local-visual-plan   # with the skills.sh CLI
 
 `install.sh` copies the three skills into `~/.claude/skills/` (Claude Code)
 and `~/.agents/skills/` (the path shared by Codex, Gemini CLI, Cursor,
-OpenCode and Copilot). It also deletes folders named `visual-plan`,
-`visual-recap`, `presentation-plan` and `presentation-recap` from those two
-places, because they were this project's earlier skill names. BuilderIO's
-skills use the first two names, so move those aside first if you have them.
+OpenCode and Copilot), replacing any `present`, `present-plan` or
+`present-recap` folder already there. It also deletes folders named
+`visual-plan`, `visual-recap`, `presentation-plan` and `presentation-recap`
+from those two places, because they were this project's earlier skill names.
+BuilderIO's skills use the first two names, so move those aside first if you
+have them.
 Then ask in the agent's chat: "present how the sync engine works", "make a
 visual plan for this", "recap this branch".
 
 Without an agent, the renderer is an ordinary command-line tool:
 
 ```sh
-node skills/present/renderer/render.mjs doc.md --watch          # live reload on 127.0.0.1 while you write
-node skills/present/renderer/recap.mjs main..HEAD --out r.html  # recap a commit range
-node skills/present/renderer/render.mjs doc.md --github         # also write a Markdown version for a PR comment
+node skills/present/renderer/render.mjs doc.md --watch            # live reload on 127.0.0.1 while you write
+node skills/present/renderer/recap.mjs HEAD~3..HEAD --out r.html  # recap a commit range
+node skills/present/renderer/render.mjs doc.md --github           # also write a Markdown version for a PR comment
 ```
 
 All flags, the library API and the source format are in
@@ -214,8 +217,8 @@ All flags, the library API and the source format are in
 - **Nothing is sent.** Review state lives in `localStorage`, and the review
   layer has no code that sends it anywhere. The way out is the text you copy.
 - **Sharing is a separate, deliberate command.** `share.mjs` can push a page
-  to a small store you host yourself, served under a strict
-  Content-Security-Policy, or open a short-lived tunnel. See
+  to a small store you host yourself, served under a Content-Security-Policy
+  that blocks every network load, or open a short-lived tunnel. See
   [docs/sharing.md](docs/sharing.md).
 
 Two things are yours to control. Raw HTML in the Markdown, in prose or in a
@@ -252,7 +255,7 @@ node share/test/run.mjs                           # share server, 30
 ```
 
 293 tests, offline, with nothing to install. A sixth suite,
-`test/browser.mjs`, drives rendered figures, steppers and embeds in a real
+`skills/present/renderer/test/browser.mjs`, drives rendered figures, steppers and embeds in a real
 Chromium (35 checks) and needs Playwright to be available.
 
 The skills themselves are prompts, and unit tests cannot see whether a prompt
@@ -276,6 +279,9 @@ result with code, not with a model. Results are committed in
   code you have read.
 - **A page with a Mermaid diagram is about 3.6 MB.** That is the price of
   opening anywhere with no network.
+- **Export excerpts can run words together.** An excerpt is the element's
+  text with the markup removed, so a note on a table row joins its cells. The
+  committed export shows it.
 - **Review state is per browser.** Notes live in `localStorage` for that page
   in that browser. To move a review, export it.
 - **`--open` has no macOS opener yet**, and `check.mjs` (the post-render check
