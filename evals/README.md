@@ -1,6 +1,6 @@
 # Evals — the model-behavior layer
 
-`skills/present/renderer/test/` and `share/test/run.mjs` are 192
+`skills/present/renderer/test/` and `share/test/run.mjs` are the
 deterministic, offline unit tests against `render.mjs`, `recap.mjs`,
 `github-md.mjs`, `annotate.js`, and the share server — zero flakiness, zero
 cost, and they gate every engine change. But `present`, `present-plan`, and
@@ -37,7 +37,7 @@ in `evals/cases/triggers.json` / `evals/cases/behavior.json` themselves.
 ## When to run what
 
 - **Engine change** (`render.mjs`, `recap.mjs`, `check.mjs`, `share/`) → the
-  192 deterministic tests. That's the gate. No model runs needed.
+  deterministic tests. That's the gate. No model runs needed.
 - **Any `description:` edit** → the triggers suite for the touched skill.
   Train split while iterating on the wording, validation split once before
   commit. Descriptions gate routing, and this is the regression the

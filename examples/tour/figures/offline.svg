@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 336">
+  <g data-part="b-machine" data-role="hidden"><rect x="24" y="24" width="432" height="296" rx="8"/></g>
+  <text class="muted" x="40" y="48">Your machine</text>
+
+  <g data-part="src"><rect class="box" x="48" y="72" width="104" height="48" rx="4"/><text class="mono" x="100" y="92" text-anchor="middle" font-weight="600">page.md</text><text class="muted" x="100" y="110" text-anchor="middle">you write it</text></g>
+  <g data-part="e-render"><path data-flow d="M152 96H184"/><path d="M177 92L184 96L177 100"/></g>
+  <g data-part="render"><rect class="box" x="184" y="72" width="104" height="48" rx="4"/><text class="mono" x="236" y="92" text-anchor="middle" font-weight="600">render.mjs</text><text class="muted" x="236" y="110" text-anchor="middle">local files</text></g>
+  <g data-part="e-html"><path data-flow d="M288 96H320"/><path d="M313 92L320 96L313 100"/></g>
+  <g data-part="html"><rect class="box" x="320" y="72" width="104" height="48" rx="4"/><text class="mono" x="372" y="92" text-anchor="middle" font-weight="600">index.html</text><text class="muted" x="372" y="110" text-anchor="middle">one file</text></g>
+  <g data-part="e-open"><path data-flow d="M372 120V200"/><path d="M368 193L372 200L376 193"/></g>
+  <g data-part="browser"><rect class="box" x="320" y="200" width="104" height="48" rx="4"/><text x="372" y="220" text-anchor="middle" font-weight="600">Browser</text><text class="mono muted" x="372" y="238" text-anchor="middle">file://</text></g>
+
+  <text class="muted" x="504" y="20">never fetched</text>
+  <g data-part="blocked"><path d="M504 52H480M504 108H480M504 164H480" stroke-dasharray="3 5"/><path d="M466 46l12 12M478 46l-12 12M466 102l12 12M478 102l-12 12M466 158l12 12M478 158l-12 12"/></g>
+  <g data-part="cdn"><rect class="box" x="504" y="32" width="192" height="40" rx="4"/><text x="600" y="56" text-anchor="middle" font-weight="600">CDN script</text></g>
+  <g data-part="font"><rect class="box" x="504" y="88" width="192" height="40" rx="4"/><text x="600" y="112" text-anchor="middle" font-weight="600">Web font</text></g>
+  <g data-part="img"><rect class="box" x="504" y="144" width="192" height="40" rx="4"/><text x="600" y="168" text-anchor="middle" font-weight="600">Remote image</text></g>
+
+  <g data-part="e-share"><path data-flow d="M424 96H440V224H504"/><path d="M497 220L504 224L497 228"/><rect class="box" x="450" y="216" width="12" height="16" rx="2"/></g>
+  <g data-part="share"><rect class="box" x="504" y="200" width="192" height="48" rx="4"/><text x="600" y="220" text-anchor="middle" font-weight="600">Share server</text><text class="muted" x="600" y="238" text-anchor="middle">only if you run share.mjs</text></g>
+  <g data-part="e-export" data-accent=""><path data-flow d="M372 248V288H504"/><path d="M497 284L504 288L497 292"/><rect class="box" x="450" y="280" width="12" height="16" rx="2"/><text class="muted" x="380" y="276">copy Export</text></g>
+  <g data-part="agent"><rect class="box" x="504" y="264" width="192" height="48" rx="4"/><text x="600" y="284" text-anchor="middle" font-weight="600">Your agent</text><text class="muted" x="600" y="302" text-anchor="middle">where you paste it</text></g>
+</svg>

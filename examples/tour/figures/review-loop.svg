@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 296">
+  <g data-role="guide"><path d="M24 104H696M24 192H696"/></g>
+  <text x="24" y="56" font-weight="600">Reader</text><text class="muted" x="24" y="74">in the browser</text>
+  <text x="24" y="144" font-weight="600">Agent</text><text class="muted" x="24" y="162">in the chat</text>
+  <text x="24" y="232" font-weight="600">Renderer</text><text class="mono muted" x="24" y="250">render.mjs</text>
+
+  <g data-part="r-review"><rect class="box" x="128" y="36" width="124" height="48" rx="4"/><text x="190" y="56" text-anchor="middle" font-weight="600">Reviews</text><text class="muted" x="190" y="74" text-anchor="middle">notes, answers</text><circle class="solid" cx="128" cy="36" r="9"/><text x="128" y="40" text-anchor="middle" font-weight="600" style="fill:var(--bg)">1</text></g>
+  <g data-part="e-export"><path data-flow d="M252 60H276"/><path d="M269 56L276 60L269 64"/></g>
+  <g data-part="r-export"><rect class="box" x="276" y="36" width="124" height="48" rx="4"/><text x="338" y="56" text-anchor="middle" font-weight="600">Exports</text><text class="muted" x="338" y="74" text-anchor="middle">one Markdown blob</text><circle class="solid" cx="276" cy="36" r="9"/><text x="276" y="40" text-anchor="middle" font-weight="600" style="fill:var(--bg)">2</text></g>
+  <g data-part="e-paste"><path data-flow d="M338 84V124"/><path d="M334 117L338 124L342 117"/><text class="muted" x="346" y="120">paste</text></g>
+  <g data-part="a-resolve"><rect class="box" x="276" y="124" width="124" height="48" rx="4"/><text x="338" y="144" text-anchor="middle" font-weight="600">Resolves</text><text class="muted" x="338" y="162" text-anchor="middle">anchors to lines</text><circle class="solid" cx="276" cy="124" r="9"/><text x="276" y="128" text-anchor="middle" font-weight="600" style="fill:var(--bg)">3</text></g>
+  <g data-part="e-edit"><path data-flow d="M400 148H424"/><path d="M417 144L424 148L417 152"/></g>
+  <g data-part="a-edit"><rect class="box" x="424" y="124" width="124" height="48" rx="4"/><text x="486" y="144" text-anchor="middle" font-weight="600">Edits</text><text class="mono muted" x="486" y="162" text-anchor="middle">page.md</text><circle class="solid" cx="424" cy="124" r="9"/><text x="424" y="128" text-anchor="middle" font-weight="600" style="fill:var(--bg)">4</text></g>
+  <g data-part="e-render"><path data-flow d="M486 172V212"/><path d="M482 205L486 212L490 205"/></g>
+  <g data-part="x-render"><rect class="box" x="424" y="212" width="124" height="48" rx="4"/><text x="486" y="232" text-anchor="middle" font-weight="600">Re-renders</text><text class="mono muted" x="486" y="250" text-anchor="middle">--replies</text><circle class="solid" cx="424" cy="212" r="9"/><text x="424" y="216" text-anchor="middle" font-weight="600" style="fill:var(--bg)">5</text></g>
+  <g data-part="e-reload"><path data-flow d="M548 236H634V84"/><path d="M630 91L634 84L638 91"/></g>
+  <g data-part="r-changes"><rect class="box" x="572" y="36" width="124" height="48" rx="4"/><text x="634" y="56" text-anchor="middle" font-weight="600">Sees changes</text><text class="muted" x="634" y="74" text-anchor="middle">and the replies</text><circle class="solid" cx="572" cy="36" r="9"/><text x="572" y="40" text-anchor="middle" font-weight="600" style="fill:var(--bg)">6</text></g>
+</svg>

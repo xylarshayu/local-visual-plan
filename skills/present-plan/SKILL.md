@@ -1,7 +1,7 @@
 ---
 name: present-plan
 description: Turn an implementation plan into a single self-contained, interactive HTML page you can review and approve locally — ordered steps, file trees, annotated diffs and code, Mermaid diagrams, wireframe mockups, callouts, chapters with a side nav, before/after tabs, and open questions you can answer inline. Builds on the `present` base skill (install it alongside) for the general authoring, rendering, and feedback mechanics. Use when the user says "make a visual plan", "plan this visually", "show me a plan I can review/approve", "/present-plan" (legacy "/visual-plan"), or otherwise needs to SEE and sign off on a direction before code is written. Also use when the user pastes a blob starting `<!-- presentation-feedback` — that's exported review feedback from a page you rendered earlier, not new prose; resolve it against `references/feedback.md`. Everything renders fully offline from file:// — no SaaS, no account, no server, no network at view time.
-license: "MIT (LICENSE and THIRD_PARTY_NOTICES.md in https://github.com/xylarshayu/local-visual-plan)"
+license: MIT (LICENSE and THIRD_PARTY_NOTICES.md in https://github.com/xylarshayu/local-visual-plan)
 metadata:
   source: https://github.com/xylarshayu/local-visual-plan
 ---

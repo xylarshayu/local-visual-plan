@@ -1,0 +1,11 @@
+{"replies":[
+  {"anchor":"data-model:schema-change:api-keys-prefix",
+   "note":"prefix needs a unique index, and the plan should say what happens if a generated prefix collides.",
+   "reply":"Done. prefix is unique in the schema and in migration 0042. create() in src/keys/repo.ts generates a new key and tries once more on a unique violation, then fails; step 2 now says so."},
+  {"anchor":"step:authenticate-requests-that-carry-a-key",
+   "note":"Revocation has to take effect at once. With the 60 s cache a revoked key keeps working for up to a minute.",
+   "reply":"Dropped the cache rather than evicting on revoke: a per-process LRU cannot be evicted on the other instances. The lookup is a unique-index point read, so every request sees revoked_at. src/cache/lru.ts is no longer used. This step also carries your rate-limit answer: a per-key bucket at 10% of the org bucket."},
+  {"anchor":"diff:src-auth-middleware-ts:h2",
+   "note":"keys.touch() writes last_used_at on every request that carries a key.",
+   "reply":"Now written only when last_used_at is missing or older than 60 s, and the request does not wait for it. The schema note on last_used_at says the same."}
+]}
