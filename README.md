@@ -1,9 +1,9 @@
 # local-visual-plan
 
-Three agent skills and a zero-dependency Node renderer that turn a plan, a git
-diff or any topic into **one self-contained HTML page** you review in a browser.
-The page opens from `file://`, loads nothing from the network, and sends your
-notes back to the agent as text you copy.
+Three agent skills and a Node renderer with no npm dependencies that turn a
+plan, a git diff or any topic into **one self-contained HTML page** you review
+in a browser. The page opens from `file://`, the renderer puts nothing remote
+in it, and your notes go back to the agent as text you copy.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.png">
@@ -24,14 +24,17 @@ vendored libraries. [Quick start](#quick-start) is three lines.
 
 ## Three skills, one renderer
 
-| Skill           | You say                                  | You get                                                                                                    |
-| --------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `present`       | "present how the auth flow works"        | A page on any topic: a codebase, a design, a concept, a pile of notes                                      |
-| `present-plan`  | "make a visual plan for scoped API keys" | An implementation plan to sign off before code is written: ordered steps, file tree, diffs, open questions |
-| `present-recap` | "recap this branch"                      | A recap of a git diff: what changed, the key per-file diffs with Viewed boxes, secrets masked              |
+<table>
+  <tr><th width="170" align="left">Skill</th><th align="left">What you get</th></tr>
+  <tr><td><code>present</code></td><td>A page on any topic: a codebase, a design, a concept, a pile of notes</td></tr>
+  <tr><td><code>present-plan</code></td><td>An implementation plan to sign off before code is written: ordered steps, file tree, diffs, open questions</td></tr>
+  <tr><td><code>present-recap</code></td><td>A recap of a git diff: what changed, the key per-file diffs with Viewed boxes, secrets masked</td></tr>
+</table>
 
-`present` carries the engine and the general craft. The other two are thin
-adapters that add the discipline of their job and use the same renderer.
+You ask in plain words: "present how the auth flow works", "make a visual
+plan for scoped API keys", "recap this branch". `present` holds the renderer
+and the authoring guide. The other two are short skills that add the rules
+for a plan or a recap and call the same renderer.
 
 ## What it renders
 
@@ -51,21 +54,22 @@ code, so the source stays readable anywhere.
 - **Shape:** `data-model` for tables and relations, `api-endpoint` for a
   route with its parameters and example bodies, `wireframe` for UI mock-ups.
 - **Pictures:** `diagram` (Mermaid, inlined), `figure` (an SVG you draw,
-  linted and inlined), `stepper` (a figure explained one step at a time).
+  linted and inlined), `stepper` (a figure explained one step at a time),
+  `embed` (a local HTML file in a sandboxed frame that runs when you click).
 - **Structure:** chapters with a side nav, tabs, collapsibles, callouts in
   four tones, a presenter mode.
 - **Decisions:** one `questions` block, where each question carries a default
   the reader can accept or override.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/block-diff-dark.png">
+  <img alt="A diff block: a file header, two hunks with old and new line numbers, added lines in green, and an author's note attached to the second hunk." src="docs/assets/block-diff-light.png">
+</picture>
+
+<sub>A <code>diff</code> block with the author's note on a hunk, from <a href="examples/plan/plan.md"><code>examples/plan/plan.md</code></a>, like the four below.</sub>
+
 <table>
   <tr>
-    <td width="50%" valign="top">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/assets/block-diff-dark.png">
-        <img alt="A diff block: a file header, two hunks with old and new line numbers, added lines in green, and an author's note attached to a hunk." src="docs/assets/block-diff-light.png">
-      </picture>
-      <br><sub><code>diff</code> with a note on a hunk</sub>
-    </td>
     <td width="50%" valign="top">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/assets/block-data-model-dark.png">
@@ -73,22 +77,23 @@ code, so the source stays readable anywhere.
       </picture>
       <br><sub><code>data-model</code> showing a schema change</sub>
     </td>
-  </tr>
-  <tr>
-    <td valign="top">
+    <td width="50%" valign="top">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/assets/block-api-dark.png">
         <img alt="An api-endpoint block: POST /v1/keys with its auth and body parameters, a request body, a 201 response and a 403 error as collapsible JSON trees." src="docs/assets/block-api-light.png">
       </picture>
       <br><sub><code>api-endpoint</code></sub>
     </td>
+  </tr>
+  <tr>
     <td valign="top">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/assets/block-code-dark.png">
         <img alt="A code block with a file name, line numbers, three highlighted lines and a note under each." src="docs/assets/block-code-light.png">
       </picture>
       <br><sub><code>code</code> with line notes</sub>
-      <br><br>
+    </td>
+    <td valign="top">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/assets/block-wireframe-dark.png">
         <img alt="A wireframe block inside tabs labelled Before, After: key list and After: key created. The open tab is a mock-up of a settings screen listing three API keys with a Create key button." src="docs/assets/block-wireframe-light.png">
@@ -118,25 +123,27 @@ code, so the source stays readable anywhere.
    lines through a map embedded in the page, edits the Markdown, and renders
    again with its replies.
 4. **Read the next version.** Edited and new elements are marked, a navigator
-   walks them (`n` and `p`), each reply sits under the note it answers, and
-   earlier versions stay in the page to compare against.
+   walks them (`n` and `p`), and each reply sits under the note it answers.
+   The page keeps the anchor maps of earlier versions, so you can choose
+   which version the change marks compare against.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/review-notes-dark.png">
-  <img alt="A plan page under review: a file tree and a diff with numbered note pins, and the review panel on the right listing four notes and three answered questions with progress meters." src="docs/assets/review-notes-light.png">
+  <img alt="A plan page under review: a file tree and a diff, and the review panel on the right listing four notes (one marked note to self), three answered questions and progress meters." src="docs/assets/review-notes-light.png">
 </picture>
 
-<sub>Round one on <a href="examples/plan/plan.md"><code>examples/plan/plan.md</code></a>: four notes pinned and three questions answered. The export this produced is committed as <a href="examples/plan/feedback-export.md"><code>feedback-export.md</code></a>.</sub>
+<sub>Round one on <a href="examples/plan/plan.md"><code>examples/plan/plan.md</code></a>: four notes pinned (one private, so it stays out of the export) and three questions answered. The export this produced is committed as <a href="examples/plan/feedback-export.md"><code>feedback-export.md</code></a>.</sub>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/review-replies-dark.png">
-  <img alt="The second version of the same plan: an agent reply card under a reviewer's note on a data-model field, a navigator reading 16 changes, and a panel listing what was edited, added and removed since version 1." src="docs/assets/review-replies-light.png">
+  <img alt="The second version of the same plan: under the prefix field of a data-model block, an agent reply card that quotes the reviewer's note and answers it, and a panel listing what was edited, added and removed since version 1." src="docs/assets/review-replies-light.png">
 </picture>
 
-<sub>Round two: <a href="examples/plan/plan-v2.md"><code>plan-v2.md</code></a> rendered over the first page with <code>--replies examples/plan/replies.json</code>. The reply sits where the note was left, and the panel lists what changed since v1.</sub>
+<sub>Round two: <a href="examples/plan/plan-v2.md"><code>plan-v2.md</code></a> rendered over the first page with <code>--replies examples/plan/replies.json</code>. The reply sits where the note was left, and the panel lists what changed since v1. Notes belong to one version of a page, which is why the panel counts 0 here.</sub>
 
-The notes and answers in these two screenshots were typed into the page by a
-script driving a real browser. Nothing in them is drawn.
+The notes and answers in these two screenshots were typed into the real page
+by a browser automation script and exported with the page's own Export
+button.
 
 A recap works the same way, with a Viewed box on each file:
 
@@ -170,8 +177,12 @@ npx skills add xylarshayu/local-visual-plan   # with the skills.sh CLI
 
 `install.sh` copies the three skills into `~/.claude/skills/` (Claude Code)
 and `~/.agents/skills/` (the path shared by Codex, Gemini CLI, Cursor,
-OpenCode and Copilot). Then ask in the agent's chat: "present how the sync
-engine works", "make a visual plan for this", "recap this branch".
+OpenCode and Copilot). It also deletes folders named `visual-plan`,
+`visual-recap`, `presentation-plan` and `presentation-recap` from those two
+places, because they were this project's earlier skill names. BuilderIO's
+skills use the first two names, so move those aside first if you have them.
+Then ask in the agent's chat: "present how the sync engine works", "make a
+visual plan for this", "recap this branch".
 
 Without an agent, the renderer is an ordinary command-line tool:
 
@@ -195,20 +206,23 @@ All flags, the library API and the source format are in
   into the HTML. Mermaid (about 3.3 MB) is inlined only when the page has a
   diagram; `--lean` leaves it out, and the tour page drops from 3.6 MB to
   under 300 KB.
-- **Nothing fetched.** The renderer links no remote script, stylesheet or
-  font, and a remote image in the Markdown becomes a labelled placeholder.
-  Opened from `file://` in Chromium with a request log attached, each example
-  page makes exactly one request: the file itself.
-- **Nothing sent.** Review state lives in `localStorage`. The only way out is
-  the text you copy.
+- **Nothing remote is added.** The renderer links no remote script,
+  stylesheet or font, and a remote image written in Markdown becomes a
+  labelled placeholder. Checked by hand, not in the test suite: opened from
+  `file://` in Chromium with a request log attached, each example page made
+  one request, for the file itself.
+- **Nothing is sent.** Review state lives in `localStorage`, and the review
+  layer has no code that sends it anywhere. The way out is the text you copy.
 - **Sharing is a separate, deliberate command.** `share.mjs` can push a page
   to a small store you host yourself, served under a strict
   Content-Security-Policy, or open a short-lived tunnel. See
   [docs/sharing.md](docs/sharing.md).
 
-The one exception is yours to control: a `wireframe` body is passed through
-as HTML, so a page is only as safe as its source. See
-[Status and limits](#status-and-limits).
+Two things are yours to control. Raw HTML in the Markdown, in prose or in a
+`wireframe` body, reaches the page as written, so a `<script src="https://…">`
+you put there will load. And an `embed` runs your local HTML file in a
+sandboxed frame whose policy blocks HTTP but cannot block WebRTC. A page is
+only as safe as its source. See [Status and limits](#status-and-limits).
 
 ## How it works
 
@@ -219,7 +233,8 @@ remaining prose through a vendored `marked`, and stitches the pieces back.
 Every element gets a stable anchor and a source-line range, embedded in the
 page as a map. That map is what lets a note pinned in the browser come back
 to the agent as exact lines to edit. The result goes into one template with
-the CSS and JS inlined. The animation above walks through these stages.
+the CSS and JS inlined. The stepper animation under
+[What it renders](#what-it-renders) walks through these stages.
 
 The engine lives inside `skills/present/renderer/` on purpose, so the
 development layout and the installed layout are the same. `recap.mjs` turns a
@@ -251,10 +266,14 @@ result with code, not with a model. Results are committed in
 - **A personal tool with one maintainer.** The agents listed above get the
   skills installed in the right place, but the evals only exercise Claude
   Code.
-- **The evals are run by hand** before a release, not in CI.
-- **Wireframes are trusted HTML.** A `wireframe` body is passed through to the
-  page on purpose. Render Markdown that you or your agent wrote, not Markdown
-  from a stranger.
+- **The evals are run by hand**, not in CI. The last committed results are in
+  `evals/results/`.
+- **The source is trusted.** Raw HTML in the Markdown, in prose or in a
+  `wireframe`, is passed through to the page. Render Markdown that you or
+  your agent wrote, not Markdown from a stranger.
+- **An `embed` can reach the network over WebRTC.** Its sandbox and
+  Content-Security-Policy block HTTP requests, not STUN traffic. Embed only
+  code you have read.
 - **A page with a Mermaid diagram is about 3.6 MB.** That is the price of
   opening anywhere with no network.
 - **Review state is per browser.** Notes live in `localStorage` for that page

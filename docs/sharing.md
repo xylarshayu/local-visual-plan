@@ -75,8 +75,10 @@ arbitrary HTML at your server's origin, so:
   ```
 
   That enforces the offline promise on the server side: the page may run its
-  own inlined code and reach nothing else. A hostile wireframe body cannot
-  call out from a reviewer's browser.
+  own inlined code and can load or fetch nothing else. The policy does not
+  set `form-action` and no policy blocks a top-level navigation, so a hostile
+  wireframe body is limited, not ruled out: it could still post a form or
+  redirect the tab.
 
 The server has no reader authentication of its own. Put it somewhere only
 your reviewers can reach (a private network, a VPN, an authenticating proxy).

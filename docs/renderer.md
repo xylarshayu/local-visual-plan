@@ -20,7 +20,7 @@ project you are presenting, and input and output paths resolve against it.
 | Flag | What it does |
 |---|---|
 | `--out <path>` | Where to write the HTML. Default: `./.visual-plans/<slug>/index.html`, where `<slug>` is the kebab-cased title. Falls back to `/tmp/visual-plans/<slug>/index.html` when the working directory is not writable. |
-| `--lean` | Leave out the inlined Mermaid bundle. The file drops from about 3.5 MB to under 200 KB and Mermaid diagrams show as labelled code. Drawn figures and steppers are unaffected. |
+| `--lean` | Leave out the inlined Mermaid bundle. The file drops from about 3.6 MB to under 300 KB and Mermaid diagrams show as labelled code. Drawn figures and steppers are unaffected. |
 | `--open` / `--no-open` | Open the result in a browser. Off by default. The opener tries `$BROWSER`, `wslview`, `explorer.exe`, then `xdg-open`, and always prints a `url:` line you can click. |
 | `--theme mono\|manual` | `mono` (default) is ink on white with one accent. `manual` is the original warm palette with hand-drawn diagrams. Overrides the `theme:` frontmatter key. |
 | `--prev <path>` | The version to diff against for change highlights: an older source file or a rendered `index.html` (its embedded source is used). Default: the page being overwritten, when one exists. |
@@ -103,7 +103,9 @@ read by Codex, Gemini CLI, Cursor, OpenCode and Copilot), giving each adapter
 its own copy of the engine so no install depends on another. It first removes
 installs under the project's earlier skill names (`visual-plan`,
 `visual-recap`, `presentation-plan`, `presentation-recap`) so an old and a new
-skill never both trigger.
+skill never both trigger. It deletes those folders without asking, and
+BuilderIO's skills use the first two names, so move those aside first if you
+have them.
 
 ## Repo layout
 
