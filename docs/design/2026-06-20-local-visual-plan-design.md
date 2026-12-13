@@ -145,7 +145,7 @@ local-visual-plan/
       vendor/marked.min.js
       vendor/mermaid.min.js
       test/{fixtures,golden,run.mjs}
-  docs/superpowers/specs/2026-06-20-local-visual-plan-design.md
+  docs/design/2026-06-20-local-visual-plan-design.md
   install.sh
   README.md
 ```

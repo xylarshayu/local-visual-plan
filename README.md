@@ -1,409 +1,296 @@
 # local-visual-plan
 
-A **fully-local, no-SaaS presentation engine** for turning any topic — a
-codebase, a plan, a diff, a concept, a pile of notes — into a single
-**self-contained, interactive HTML file**. One base skill, **present**,
-carries the general authoring and rendering craft; two thin workflow
-adapters, **present-plan** and **present-recap**, sit on top of it for the two
-disciplines that need more than that — getting sign-off on an implementation
-plan, and recapping a git diff. All three share one renderer: scannable
-steps, annotated diffs and code, file trees, data-model and API-contract
-blocks, Mermaid diagrams, UI wireframes, callouts, chapters with a side nav,
-before/after tabs, collapsible sections, an open-questions list you can answer
-inline, and a click-to-annotate review layer that exports straight back into
-the agent.
+Three agent skills and a zero-dependency Node renderer that turn a plan, a git
+diff or any topic into **one self-contained HTML page** you review in a browser.
+The page opens from `file://`, loads nothing from the network, and sends your
+notes back to the agent as text you copy.
 
-(These skills were named `visual-plan` / `visual-recap` through 2026-06, then
-`presentation-plan` / `presentation-recap` through early 2026-07 — same
-engine, renamed twice as the shape of the work clarified: first out from
-under BuilderIO's naming, then split so the general capability wasn't trapped
-under "plan". `install.sh` retires both prior generations' names on install so
-no generation ever double-triggers.)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.png">
+  <img alt="A rendered page: a side nav of chapters, and a drawn exploded view of the page's layers with a seven-step stepper, at the step that explains the review layer." src="docs/assets/hero-light.png">
+</picture>
 
-## Why
+<sub>Real output: <a href="examples/tour/page.md"><code>examples/tour/page.md</code></a>, a tour of the renderer written in its own format and rendered by this repo. Every image below is a screenshot of a page rendered from <a href="examples/"><code>examples/</code></a>.</sub>
 
-BuilderIO's `visual-plan` / `visual-recap` skills nail the *presentation* of an
-agent's plan, but they're a thin client for a hosted service: the default mode
-ships your plan and diff content to their servers, "local-files" mode still
-renders by loading their hosted web app (needs internet + their domain), and
-"self-hosted" means standing up a full Nitro + Drizzle + Cloudflare + Expo stack
-with a database.
+An agent's plan usually arrives as a wall of chat text, and approving it means
+scrolling. Here the agent writes ordinary Markdown with a few fenced blocks,
+`render.mjs` turns it into a page with real diffs, diagrams and stepped
+figures, and you answer on the page: pin a note to any element, answer the
+open questions, press Export, paste. The next render shows what changed, with
+the agent's reply under each note.
 
-This project keeps the genuinely-good part — the high-fidelity *viewing*
-experience and the planning discipline (research-first, lead-with-reuse, decide
-hard-to-reverse bets first, a single open-questions block) — and drops the
-hosted dependency entirely.
+No account, no server, no `npm install`. The renderer is plain Node with two
+vendored libraries. [Quick start](#quick-start) is three lines.
 
-## What's new since v1
+## Three skills, one renderer
 
-- **Interactive questions.** Each open question in a `questions` block renders
-  as a form — *Accept default* / *Answer differently* — and leaving the
-  pre-selected default in place counts as accepting it.
-- **Click-to-annotate review.** Note mode lets you pin a note on any anchored
-  element (a step, a diff hunk, a paragraph, a table cell, a whole block),
-  marked *for the agent* or *note to self*; **Export** copies a structured
-  blob you paste back into the agent, which resolves it to exact `plan.md`
-  lines and acts on it.
-- **Change highlights on re-render.** When the agent updates the plan and
-  re-renders, the new page diffs itself against the version it replaced:
-  edited and new elements are highlighted, with a floating ‹ n/m › navigator
-  (keys `n`/`p`) and a "Changed in this version" panel list to walk exactly
-  what moved.
-- **Version history + compare dropdown.** Every re-render prepends the prior
-  version's anchor map to a `pf-history` island (capped at 8, newest first);
-  the changes navigator gains a version dropdown ("vs v3", "vs v2", …) that
-  re-diffs the page against any prior version entirely in the browser.
-- **Agent reply threads.** After ingesting an export, the agent re-renders
-  with `--replies <file>` — each reply appears as an inline card right at the
-  element it answers, plus an "Agent replies" list in the review panel.
-- **Text-selection notes.** Select text inside any anchored element to pin a
-  note on just that phrase — the selection is highlighted with a `<mark>`,
-  and the export's `>` excerpt is the exact selected text.
-- **Presenter mode.** Pages with chapters get a *Present* button in the
-  floating pill: one chapter at a time, ← → / Space / PageUp/PageDown to
-  navigate, Esc to exit, with a clickable chapter progress rail and counter.
-- **Review-progress meter.** The pill shows a live review percentage (scroll
-  depth, checklist ticks, questions touched, diffs viewed — only the
-  components the doc actually has), with per-component bars in the review
-  panel.
-- **`--watch` mode.** Re-renders on every save and serves the page at a
-  loopback-only localhost URL with SSE live reload — the HTML on disk stays
-  offline-pure (the reload snippet is injected at serve time only).
-- **Chapters + side nav.** `<!-- chapter: Title -->` directives split one file
-  into sections with a scrollspy sidebar and deep links — still one HTML file.
-- **`callout` block** — `tone=info|decision|warning|risk` — for a decision or
-  warning that shouldn't get lost in prose.
-- **`data-model` block** — schema entities/fields with `filetree`-style change
-  flags (`+ ~ - .`), `was:` old-value annotations, PK/FK badges, and
-  Mermaid-ER-style relation lines rendered as a list — for showing *what
-  changed* about a schema, which a Mermaid `erDiagram` can't express.
-- **`api-endpoint` block** — a method + path badge, flagged param lines
-  (`path|query|header|body|auth`), and `request:` / `response <code>:` JSON
-  rendered as zero-JS collapsible trees. Both new blocks get field-level
-  anchors, so a review note can pin to a single column or query param.
-- **Stable anchors + a baked-in source map.** Every heading, paragraph, step,
-  diff hunk, and block gets a content-derived id; the page embeds an
-  anchor → `plan.md` line-range map plus the `plan.md` source itself, so an
-  exported note resolves back to exact lines even without the original file at hand.
-- **`check.mjs`** — a best-effort diagram validator: loads the rendered page in
-  whatever local headless Chromium it can find and fails, listing captions,
-  for any Mermaid diagram that didn't render to SVG; skips cleanly with no
-  browser available.
-- **Secret redaction (recap).** `recap.mjs` masks token-shaped strings (API
-  keys, AWS-style keys, PEM headers, `Authorization:` values) before diff
-  content enters a block.
-- **Viewed checkboxes (recap).** One per diff tab, persisted, so a large
-  multi-file review survives across sittings.
+| Skill           | You say                                  | You get                                                                                                    |
+| --------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `present`       | "present how the auth flow works"        | A page on any topic: a codebase, a design, a concept, a pile of notes                                      |
+| `present-plan`  | "make a visual plan for scoped API keys" | An implementation plan to sign off before code is written: ordered steps, file tree, diffs, open questions |
+| `present-recap` | "recap this branch"                      | A recap of a git diff: what changed, the key per-file diffs with Viewed boxes, secrets masked              |
 
-All of the above persists to `localStorage` keyed `pf:<docId>` — see Offline
-guarantee below: none of it leaves the machine either.
+`present` carries the engine and the general craft. The other two are thin
+adapters that add the discipline of their job and use the same renderer.
 
-## Offline / self-contained guarantee
+## What it renders
 
-The renderer emits **one `.html` file** with everything inlined: the stylesheet,
-the interactivity JS, and (unless `--lean`) the Mermaid bundle. **No external
-URLs, no CDN, no web fonts, no network at view time, no server, no account.** It
-renders fully offline from `file://` — disconnect your network and it still
-works. Dependencies (`marked`, `mermaid`) are **vendored** in
-`renderer/vendor/`, so there is **zero `npm install`**. Notes and question
-answers you pin in the annotation layer live in the browser's
-`localStorage` (or, where that's blocked, in page memory) — Export is the only
-way any of it leaves the page, and that's a manual copy/paste you control.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/stepper-dark.gif">
+  <img alt="Animation: a drawn pipeline diagram of the renderer. Stepping from 1 to 7 lights up one stage at a time while the text beside it explains that stage." src="docs/assets/stepper-light.gif">
+</picture>
 
-> Trust boundary: `wireframe` block bodies are intentionally passed through as
-> HTML (authored by your agent, viewed locally). Do not render plan files from
-> untrusted sources.
+<sub>A <code>stepper</code> block: one drawn SVG and seven steps, each lighting the parts it talks about. Recorded from the tour page.</sub>
 
-## Use it
+A page is Markdown plus these blocks. An unknown block falls back to labelled
+code, so the source stays readable anywhere.
 
-### Via the skill (recommended)
+- **Code and change:** `diff` and `code` with notes on single lines and
+  hunks, `filetree` with added, modified and deleted marks, `steps` that name
+  what is reused and what is new.
+- **Shape:** `data-model` for tables and relations, `api-endpoint` for a
+  route with its parameters and example bodies, `wireframe` for UI mock-ups.
+- **Pictures:** `diagram` (Mermaid, inlined), `figure` (an SVG you draw,
+  linted and inlined), `stepper` (a figure explained one step at a time).
+- **Structure:** chapters with a side nav, tabs, collapsibles, callouts in
+  four tones, a presenter mode.
+- **Decisions:** one `questions` block, where each question carries a default
+  the reader can accept or override.
 
-Install (below), then ask your agent to **"present X"** / **"explain this repo
-visually"** / **"make me a page about X"** / `/present` for anything you want
-to see rather than read as chat text — a codebase, an architecture, an idea,
-a concept, a comparison of options.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/assets/block-diff-dark.png">
+        <img alt="A diff block: a file header, two hunks with old and new line numbers, added lines in green, and an author's note attached to a hunk." src="docs/assets/block-diff-light.png">
+      </picture>
+      <br><sub><code>diff</code> with a note on a hunk</sub>
+    </td>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/assets/block-data-model-dark.png">
+        <img alt="A data-model block: three tables with typed columns and key marks, a new table and a new field in green, a changed enum with its old value struck through, and the relations listed below." src="docs/assets/block-data-model-light.png">
+      </picture>
+      <br><sub><code>data-model</code> showing a schema change</sub>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/assets/block-api-dark.png">
+        <img alt="An api-endpoint block: POST /v1/keys with its auth and body parameters, a request body, a 201 response and a 403 error as collapsible JSON trees." src="docs/assets/block-api-light.png">
+      </picture>
+      <br><sub><code>api-endpoint</code></sub>
+    </td>
+    <td valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/assets/block-code-dark.png">
+        <img alt="A code block with a file name, line numbers, three highlighted lines and a note under each." src="docs/assets/block-code-light.png">
+      </picture>
+      <br><sub><code>code</code> with line notes</sub>
+      <br><br>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/assets/block-wireframe-dark.png">
+        <img alt="A wireframe block inside tabs labelled Before, After: key list and After: key created. The open tab is a mock-up of a settings screen listing three API keys with a Create key button." src="docs/assets/block-wireframe-light.png">
+      </picture>
+      <br><sub><code>wireframe</code> in before and after tabs</sub>
+    </td>
+  </tr>
+</table>
 
-For an implementation plan you need to sign off on before code is written:
-**"make me a presentation plan"** / **"plan this visually"** / `/present-plan`
-(the older `/visual-plan` and `/presentation-plan` still describe the same
-intent, if that's your muscle memory). The skill researches the codebase
-read-only, writes a `plan.md` in the documented format, runs the renderer, and
-opens the result — then, once you've pinned notes or answered the open
-questions in the page and hit Export, paste the result back and the agent
-ingests it (see `skills/present/references/feedback.md`).
+## The review loop
 
-For a diff instead of a forward plan: **"recap this PR"** / **"what changed"**
-/ `/present-recap` (`/visual-recap` / `/presentation-recap`, formerly).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/figure-review-loop-dark.png">
+  <img alt="A drawn figure with three lanes. Reader: reviews, then exports one Markdown blob. Agent: resolves anchors to lines, edits page.md. Renderer: re-renders with replies. Reader: sees the changes and the replies." src="docs/assets/figure-review-loop-light.png">
+</picture>
 
-### Raw renderer
+<sub>A <code>figure</code> block from the tour page.</sub>
 
-Run from the repo root (the paths below are repo-relative). When a skill is
-**installed** (e.g. `~/.claude/skills/present`), invoke the renderer by its
-path inside that install dir instead — `node <skill-dir>/renderer/render.mjs …`
-— since your shell's cwd is usually the project you're presenting, not the
-skill.
+1. **Review on the page.** Click a step, a hunk, a table row, a bullet, or
+   select some text, and pin a note to it. Answer the open questions. Tick
+   files as viewed. Everything is kept in that browser's `localStorage`.
+2. **Export.** One button gives you a Markdown blob that starts
+   `<!-- presentation-feedback v2 -->`: each note with the anchor it sits on
+   and a short excerpt, each answer with its question. The page sends
+   nothing; you copy the text.
+3. **Paste it to the agent.** The skill resolves every anchor to exact source
+   lines through a map embedded in the page, edits the Markdown, and renders
+   again with its replies.
+4. **Read the next version.** Edited and new elements are marked, a navigator
+   walks them (`n` and `p`), each reply sits under the note it answers, and
+   earlier versions stay in the page to compare against.
 
-```sh
-node skills/present/renderer/render.mjs doc.md --open
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/review-notes-dark.png">
+  <img alt="A plan page under review: a file tree and a diff with numbered note pins, and the review panel on the right listing four notes and three answered questions with progress meters." src="docs/assets/review-notes-light.png">
+</picture>
 
-For a diff instead of a forward doc (shares the same engine):
+<sub>Round one on <a href="examples/plan/plan.md"><code>examples/plan/plan.md</code></a>: four notes pinned and three questions answered. The export this produced is committed as <a href="examples/plan/feedback-export.md"><code>feedback-export.md</code></a>.</sub>
 
-```sh
-node skills/present/renderer/recap.mjs [<range>] --open
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/review-replies-dark.png">
+  <img alt="The second version of the same plan: an agent reply card under a reviewer's note on a data-model field, a navigator reading 16 changes, and a panel listing what was edited, added and removed since version 1." src="docs/assets/review-replies-light.png">
+</picture>
 
-Common flags:
+<sub>Round two: <a href="examples/plan/plan-v2.md"><code>plan-v2.md</code></a> rendered over the first page with <code>--replies examples/plan/replies.json</code>. The reply sits where the note was left, and the panel lists what changed since v1.</sub>
 
-- `--out <path>` — write the HTML somewhere specific.
-- `--lean` — drop the inlined Mermaid bundle for a tiny file (diagrams show as
-  labeled code blocks instead).
-- `--open` / `--no-open` — open the result in the browser (via the opener's
-  `$BROWSER` → `wslview` → `explorer.exe` → `xdg-open` fallback chain). Default
-  is **not** to open unless `--open` is passed.
-- `--replies <path>` — a JSON file of agent replies to reviewer notes
-  (`{"replies":[{"anchor":"…","reply":"…","note":"…"?}]}`), shown as inline
-  cards at the elements they answer.
-- `--watch` — re-render on every save and serve the page at a loopback-only
-  localhost URL with SSE live reload (the file on disk stays offline-pure;
-  the change-highlight baseline is frozen at watch start).
+The notes and answers in these two screenshots were typed into the page by a
+script driving a real browser. Nothing in them is drawn.
 
-By default the HTML is written to `./.visual-plans/<slug>/index.html` relative to
-the current directory (`<slug>` is the kebab-cased title), falling back to
-`/tmp/visual-plans/<slug>/index.html` when the working directory isn't writable.
-`.visual-plans/` is gitignored.
+A recap works the same way, with a Viewed box on each file:
 
-There's also a programmatic API:
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/recap-dark.png">
+  <img alt="A recap page: per-file diff tabs for a commit, two files ticked as viewed, and the diff of render.mjs open." src="docs/assets/recap-light.png">
+</picture>
 
-```js
-import { renderPlan } from './skills/present/renderer/render.mjs'
-const { html, title, slug, warnings } = renderPlan(markdownSource, { lean: false })
-```
+<sub><a href="examples/recap/recap.md"><code>examples/recap/recap.md</code></a>: a recap of commit <code>e4a8ac8</code> of this repo.</sub>
 
-## Share it
+## Quick start
 
-Every rendered page can get a URL. Two modes, one verb:
-
-- `share.mjs <page>` pushes the HTML to your VM and hands back a durable,
-  VPN-scoped `/p/:id` link — paste it into a PR comment.
-- `share.mjs <page> --tunnel` skips the VM: serves the file locally and opens
-  an ephemeral **public** tunnel (plain `ssh` to a pinggy-style endpoint, no
-  account needed) for "look at this now" over Teams, before any PR exists.
-
-### Deploy the store
-
-Same handler core, either mount. Standalone, zero-dependency:
+You need Node.js and nothing else.
 
 ```sh
-PRESENT_SHARE_TOKEN=your-secret node share/serve.mjs --port 8787
+git clone https://github.com/xylarshayu/local-visual-plan
+cd local-visual-plan
+node skills/present/renderer/render.mjs examples/tour/page.md --out tour.html
 ```
 
-Dropped into an existing fastify server:
+Open `tour.html` in a browser. That is the page in the first screenshot. With
+`--open` the renderer opens it for you on Linux and WSL; on macOS it prints
+the path.
 
-```js
-import sharePlugin from './share/fastify-plugin.mjs'
-app.register(sharePlugin, { token: process.env.PRESENT_SHARE_TOKEN, dir: './share-data' })
-```
-
-`PRESENT_SHARE_DIR` (default `./share-data`) holds `manifest.json` plus one
-`<id>.html` per share; a daily sweep deletes anything past its TTL. Tokens can
-also live in `<dir>/tokens.json` — a label plus a sha256 hash per secret —
-instead of one shared `PRESENT_SHARE_TOKEN`. `share/` is infra you deploy
-yourself; `install.sh` never touches it. Only `renderer/share.mjs` — the CLI
-below — ships with the installed skills, and it's self-contained rather than
-importing `share/core.mjs`, since an installed skill dir doesn't carry
-`share/` alongside it.
-
-### Use it from the CLI
+To have an agent write pages for you, install the skills:
 
 ```sh
-node skills/present/renderer/share.mjs .visual-plans/my-plan/index.html --server https://vm.example
-node skills/present/renderer/share.mjs .visual-plans/my-plan/index.html --server https://vm.example --pr 482
-node skills/present/renderer/share.mjs .visual-plans/my-plan/index.html --tunnel --minutes 30
+npx skills add xylarshayu/local-visual-plan   # with the skills.sh CLI
+./install.sh                                  # or from the clone
 ```
 
-`POST /p` takes a Bearer upload token and the raw `text/html` body, an
-optional `?ttl_days=` (default 90, `0` = forever), and caps uploads at 8 MiB
-by default (`PRESENT_SHARE_MAX_BYTES`) — `docId`/`title` are lifted straight
-from the page's own `pf-anchor-map`, so the store never needs telling what it
-received. `GET /p/:id` serves the page back; `GET /healthz` is a liveness
-check.
+`install.sh` copies the three skills into `~/.claude/skills/` (Claude Code)
+and `~/.agents/skills/` (the path shared by Codex, Gemini CLI, Cursor,
+OpenCode and Copilot). Then ask in the agent's chat: "present how the sync
+engine works", "make a visual plan for this", "recap this branch".
 
-### Security posture
-
-The upload token is the trust boundary — anyone holding it can publish
-arbitrary HTML at your VM's origin, so it's hashed at rest, capped in size,
-and meant to be rotated by editing one env var (or one `tokens.json` row).
-Every served page gets a lock-down CSP — `default-src 'none'; script-src
-'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:` —
-enforcing the offline promise server-side: inline everything, reach nothing,
-so even a hostile wireframe body can't phone home from a reviewer's browser.
-Keep viewing inside your VPN, same as today. Tunnel mode trades that away on
-purpose: the link is unguessable but public internet for its lifetime;
-`share.mjs` prints that warning on every `--tunnel` run and refuses when the
-page's title matches `PRESENT_NO_TUNNEL_PATTERN` (a regex you configure for
-confidential markers).
-
-### Inline PR fallback
-
-`render.mjs --github` writes a `github.md` next to the output: a degraded
-GitHub-flavored rendition — native `mermaid` fences, callouts as GitHub
-alerts, wireframes as placeholders — good enough to preview inline in a PR
-comment with zero clicks, alongside or instead of the hosted link.
-
-## Install
+Without an agent, the renderer is an ordinary command-line tool:
 
 ```sh
-./install.sh
+node skills/present/renderer/render.mjs doc.md --watch          # live reload on 127.0.0.1 while you write
+node skills/present/renderer/recap.mjs main..HEAD --out r.html  # recap a commit range
+node skills/present/renderer/render.mjs doc.md --github         # also write a Markdown version for a PR comment
 ```
 
-### Or via the skills CLI
+All flags, the library API and the source format are in
+[docs/renderer.md](docs/renderer.md).
 
-The repo follows the open [Agent Skills](https://agentskills.io) layout, so
-the [skills.sh](https://skills.sh) CLI works too:
+## Why it stays offline
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/figure-offline-dark.png">
+  <img alt="A drawn figure of a boundary around your machine. Inside: page.md, render.mjs, index.html and a browser on file://. Outside: CDN script, web font and remote image, each marked never fetched; a share server reached only if you run share.mjs; and your agent, reached only by the text you copy." src="docs/assets/figure-offline-light.png">
+</picture>
+
+- **One file.** Styles, scripts, your figures and the review layer are inlined
+  into the HTML. Mermaid (about 3.3 MB) is inlined only when the page has a
+  diagram; `--lean` leaves it out, and the tour page drops from 3.6 MB to
+  under 300 KB.
+- **Nothing fetched.** The renderer links no remote script, stylesheet or
+  font, and a remote image in the Markdown becomes a labelled placeholder.
+  Opened from `file://` in Chromium with a request log attached, each example
+  page makes exactly one request: the file itself.
+- **Nothing sent.** Review state lives in `localStorage`. The only way out is
+  the text you copy.
+- **Sharing is a separate, deliberate command.** `share.mjs` can push a page
+  to a small store you host yourself, served under a strict
+  Content-Security-Policy, or open a short-lived tunnel. See
+  [docs/sharing.md](docs/sharing.md).
+
+The one exception is yours to control: a `wireframe` body is passed through
+as HTML, so a page is only as safe as its source. See
+[Status and limits](#status-and-limits).
+
+## How it works
+
+`renderPlan()` is one function from a Markdown string to an HTML string. It
+reads the frontmatter, splits the page into chapters, lifts each fenced block
+out behind a placeholder and renders it with its own renderer, runs the
+remaining prose through a vendored `marked`, and stitches the pieces back.
+Every element gets a stable anchor and a source-line range, embedded in the
+page as a map. That map is what lets a note pinned in the browser come back
+to the agent as exact lines to edit. The result goes into one template with
+the CSS and JS inlined. The animation above walks through these stages.
+
+The engine lives inside `skills/present/renderer/` on purpose, so the
+development layout and the installed layout are the same. `recap.mjs` turns a
+git diff into the same Markdown format and masks token-shaped strings before
+any diff content reaches a page.
+
+## Tests
 
 ```sh
-npx skills add xylarshayu/local-visual-plan            # all three skills
-npx skills add xylarshayu/local-visual-plan -s present # just the base
+node skills/present/renderer/test/run.mjs         # renderer, 183 tests
+node skills/present/renderer/test/recap-run.mjs   # diff collector, 33
+node skills/present/renderer/test/github-md.mjs   # --github output, 30
+node skills/present/renderer/test/annotate.mjs    # review-layer logic, 17
+node share/test/run.mjs                           # share server, 30
 ```
 
-Note for CLI installs: `present-plan` and `present-recap` are thin adapters —
-install them **alongside `present`** (the default all-three install does
-this). They resolve the shared engine from the sibling `present` install;
-`./install.sh` instead copies the engine into each skill, so either path
-yields working skills.
+293 tests, offline, with nothing to install. A sixth suite,
+`test/browser.mjs`, drives rendered figures, steppers and embeds in a real
+Chromium (35 checks) and needs Playwright to be available.
 
-### What install.sh does
+The skills themselves are prompts, and unit tests cannot see whether a prompt
+triggers on the right request or writes a valid page. [evals/](evals/) covers
+that: it runs the real `claude` CLI against labelled cases and grades the
+result with code, not with a model. Results are committed in
+`evals/results/`.
 
-Idempotent — re-run any time to update. It installs **all three** skills into
-each agent skill dir, first removing installs from both prior name
-generations (`visual-plan`, `visual-recap`, `presentation-plan`,
-`presentation-recap`) so no generation ever double-triggers:
+## Status and limits
 
-- `present/` — the base skill; `renderer/` and `references/` live here
-  natively, so the install is fully self-sufficient.
-- `present-plan/` — its own `SKILL.md`, plus a copy of `present`'s
-  `renderer/` and `references/` (each adapter gets its own copy so it never
-  depends on `present` also being installed).
-- `present-recap/` — same treatment: its own `SKILL.md`, its own copy of the
-  engine.
+- **A personal tool with one maintainer.** The agents listed above get the
+  skills installed in the right place, but the evals only exercise Claude
+  Code.
+- **The evals are run by hand** before a release, not in CI.
+- **Wireframes are trusted HTML.** A `wireframe` body is passed through to the
+  page on purpose. Render Markdown that you or your agent wrote, not Markdown
+  from a stranger.
+- **A page with a Mermaid diagram is about 3.6 MB.** That is the price of
+  opening anywhere with no network.
+- **Review state is per browser.** Notes live in `localStorage` for that page
+  in that browser. To move a review, export it.
+- **`--open` has no macOS opener yet**, and `check.mjs` (the post-render check
+  for diagrams that failed to draw) needs a local Chromium and skips without
+  one.
+- **A wide Mermaid diagram can overflow** its column in a narrow window.
+- **No minimum Node version is declared.** The numbers in this README were
+  measured on Node 24.
 
-Targets:
+## Docs
 
-- `~/.claude/skills/` — Claude Code
-- `~/.agents/skills/` — shared path for Codex, Gemini CLI, Cursor, OpenCode,
-  Copilot
+- [docs/renderer.md](docs/renderer.md): flags, recap, the checker, the library
+  API, install details, repo layout.
+- [docs/sharing.md](docs/sharing.md): the optional share server, tunnels, the
+  PR fallback, and their security posture.
+- [skills/present/references/format.md](skills/present/references/format.md):
+  the contract for every block.
+- [skills/present/references/feedback.md](skills/present/references/feedback.md):
+  the export grammar and how an agent ingests it.
+- [docs/design/](docs/design/): the original design notes.
+- [tools/plan-browser/](tools/plan-browser/): a small local server for
+  browsing a folder of rendered pages.
 
-The script resolves its own location, so you can run it from anywhere. If it ever
-loses its executable bit: `chmod +x install.sh` (or run `sh install.sh`).
+## Credits
 
-## Evals
+Inspired by [BuilderIO/skills](https://github.com/BuilderIO/skills), whose
+`visual-plan` and `visual-recap` skills set the bar for how an agent's plan
+should look, and whose planning discipline (research first, lead with reuse,
+decide the hard-to-reverse bets first, one block of open questions) is
+adapted here. The renderer and everything it emits are an independent, fully
+local implementation.
 
-`skills/present/renderer/test/` and `share/test/run.mjs` are 192
-deterministic, offline unit tests against the renderer, recap collector, and
-share server — they gate every engine change. `SKILL.md` files are prompts,
-though, and prompts have a failure surface those tests can't see: does the
-right skill trigger on a real query, does the agent author a valid
-`plan.md`, does a feedback round-trip land the right edit. `evals/` is a
-small, zero-dependency harness for that layer — it drives the real
-`claude -p` CLI against labeled cases and grades the output deterministically
-(the renderer is the grader), not an LLM judge.
+## Licence
 
-Three suites, one sentence each: **triggers** — does a query fire the right
-skill and stay quiet on near-misses; **authoring** — does the agent write a
-`plan.md`/recap that renders clean against tiny fixture projects;
-**ingestion + pressure** — does a feedback round-trip land in the right
-place, and does the skill hold its discipline under time/authority pressure.
-`node evals/run.mjs all --matrix` is the canonical pre-release sweep (haiku +
-sonnet, all three suites, results committed to `evals/results/`) — it's never
-CI-gated, same as every surveyed repo. See
-[`evals/README.md`](evals/README.md) for when to run what, pass criteria,
-and how to add a case.
-
-## Repo layout
-
-```
-local-visual-plan/
-  skills/
-    present/
-      SKILL.md                     # base skill: general authoring/render/feedback craft
-      references/
-        format.md                  # authoritative block contract (author <-> renderer); incl. data-model, api-endpoint
-        wireframe.md                # wireframe authoring + .wf-* CSS class catalog
-        diagrams.md                 # which Mermaid diagram type to use, per-type syntax
-        feedback.md                 # presentation-feedback v2: export grammar + ingestion algorithm
-      renderer/
-        render.mjs                 # CLI + programmatic renderer (Node ESM, zero npm install)
-        recap.mjs                  # diff collector -> plan-shaped markdown; feeds render.mjs
-        github-md.mjs              # render.mjs --github: degraded GitHub-flavored rendition (mermaid fences, alert callouts)
-        share.mjs                  # CLI: push a rendered page to a share server, or --tunnel for an ephemeral public link
-        open.mjs                   # browser opener (used by --open)
-        check.mjs                  # best-effort post-render Mermaid validator (headless Chromium)
-        template.html               # output document shell
-        styles.css                  # inlined design system
-        annotate.css                # inlined: pins, composer, review panel, print rules
-        interactivity.js            # inlined vanilla JS (tabs, collapse, theme, mermaid init, scrollspy)
-        annotate.js                 # inlined vanilla JS: note mode, composer, review panel, export
-        vendor/
-          marked.esm.js             # vendored Markdown parser (MIT)
-          mermaid.min.js             # vendored; runs client-side in the output HTML
-        test/{fixtures,run.mjs,recap-run.mjs,annotate.mjs}
-    present-plan/
-      SKILL.md                     # thin adapter: planning discipline + workflow; installed copies also get renderer/ + references/
-    present-recap/
-      SKILL.md                     # thin adapter: recap workflow; installed copies also get renderer/ + references/
-  share/
-    core.mjs                       # zero-dep store + handlers: token auth, size cap, docId/title lift, manifest, TTL sweep
-    serve.mjs                      # standalone node:http mount for a bare VM
-    fastify-plugin.mjs             # thin fastify wrapper over the same core, for an existing server
-    test/run.mjs                   # zero-dep: token auth, size cap, docId lifting, TTL expiry, manifest round-trip, CSP header
-  evals/
-    run.mjs                       # zero-dep runner: workspace isolation, stream-json parsing, graders, cost accounting
-    cases/
-      triggers.json               # ~60 labeled queries across the three skills, train/validation split
-      behavior.json               # authoring + ingestion + pressure cases, code-graded assertions
-    fixtures/                     # tiny fixture projects + seeded plan.md/export blobs the behavior cases run against
-    results/                      # committed run outputs, <date>-<label>.json (cost + pass/fail per case)
-    README.md                     # the doctrine: what each suite measures, when to run what, cost, how to add a case
-    LEARNINGS.md                  # observed-failure intake feeding the RED-GREEN-REFACTOR ratchet
-  docs/superpowers/specs/
-    2026-06-20-local-visual-plan-design.md      # the original engine design
-    2026-07-03-presentation-upgrade-design.md   # the annotation/chapters/callout upgrade + three-skill restructure addendum
-  install.sh
-  README.md
-```
-
-The renderer lives **inside** `skills/present/` on purpose: the dev layout and
-the installed layout are identical, so `SKILL.md` always references the
-renderer at the stable relative path `renderer/render.mjs`. `present-plan`
-and `present-recap` don't keep their own copy of the engine in this repo —
-`install.sh` copies `present`'s `renderer/` and `references/` into each at
-install time, and their `SKILL.md` paths (`<skill-dir>/renderer/…`,
-`<skill-dir>/references/…`) assume that installed layout.
-
-## License
-
-MIT — see [`LICENSE`](LICENSE). Vendored components (`marked`, Mermaid, the
-Virgil font) remain under their own licenses, enumerated in
-[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
-
-## Credits & inspiration
-
-This project was inspired by
-[BuilderIO/skills](https://github.com/BuilderIO/skills) — specifically their
-`visual-plan` and `visual-recap` skills, whose presentation quality and
-planning discipline (research-first, lead-with-reuse, decide hard-to-reverse
-bets first, a single open-questions block) set the bar. The planning discipline
-here is adapted from that work; the renderer and everything it emits are an
-independent, fully-local implementation.
-
-## More detail
-
-- **Design specs:**
-  - [`docs/superpowers/specs/2026-06-20-local-visual-plan-design.md`](docs/superpowers/specs/2026-06-20-local-visual-plan-design.md) — the original engine.
-  - [`docs/superpowers/specs/2026-07-03-presentation-upgrade-design.md`](docs/superpowers/specs/2026-07-03-presentation-upgrade-design.md) — the annotation/chapters/callout upgrade, plus a 2026-07-04 addendum on the three-skill restructure and the `data-model`/`api-endpoint` blocks.
-- **Format contract** (the source of truth for every block's authoring
-  syntax and output HTML): [`skills/present/references/format.md`](skills/present/references/format.md)
-- **Feedback contract** (the export grammar + ingestion algorithm for the
-  annotation round-trip): [`skills/present/references/feedback.md`](skills/present/references/feedback.md)
-</content>
+MIT, see [LICENSE](LICENSE). The vendored `marked`, Mermaid and Virgil font
+keep their own licences, listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

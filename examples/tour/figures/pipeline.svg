@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 632">
+  <g data-part="src"><path class="box" d="M276 16H312L324 28V72H276Z"/><path d="M312 16V28H324"/><path class="muted" d="M284 40H312M284 48H316M284 56H304"/><text class="mono" x="340" y="48">page.md</text></g>
+  <g data-part="e-fm"><path data-flow d="M300 72V96"/><path d="M296 89L300 96L304 89"/></g>
+  <g data-part="fm"><rect class="box" x="208" y="96" width="184" height="48" rx="4"/><text x="300" y="116" text-anchor="middle" font-weight="600">Frontmatter</text><text class="muted" x="300" y="134" text-anchor="middle">title, objective, repo</text></g>
+  <g data-part="e-ch"><path data-flow d="M300 144V168"/><path d="M296 161L300 168L304 161"/></g>
+  <g data-part="chapters"><rect class="box" x="208" y="168" width="184" height="48" rx="4"/><text x="300" y="188" text-anchor="middle" font-weight="600">Chapters</text><text class="muted" x="300" y="206" text-anchor="middle">markers become sections</text></g>
+  <g data-part="e-ex"><path data-flow d="M300 216V240"/><path d="M296 233L300 240L304 233"/></g>
+  <g data-part="extract"><rect class="box" x="208" y="240" width="184" height="48" rx="4"/><text x="300" y="260" text-anchor="middle" font-weight="600">Extract blocks</text><text class="muted" x="300" y="278" text-anchor="middle">fences become placeholders</text></g>
+  <g data-part="e-prose"><path data-flow d="M300 288V304H180V328"/><path d="M176 321L180 328L184 321"/></g>
+  <g data-part="e-blocks"><path data-flow d="M300 288V304H420V328"/><path d="M416 321L420 328L424 321"/></g>
+  <g data-part="prose"><rect class="box" x="88" y="328" width="184" height="48" rx="4"/><text x="180" y="348" text-anchor="middle" font-weight="600">Prose</text><text class="muted" x="180" y="366" text-anchor="middle">marked, anchors tagged</text></g>
+  <g data-part="e-nest"><path data-flow d="M88 344H64V364H86"/><path d="M79 360L86 364L79 368"/><text class="muted" x="20" y="316">tabs, collapsibles</text></g>
+  <g data-part="blocks"><rect class="box" x="336" y="336" width="184" height="48" rx="4"/><rect class="box" x="332" y="332" width="184" height="48" rx="4"/><rect class="box" x="328" y="328" width="184" height="48" rx="4"/><text x="420" y="348" text-anchor="middle" font-weight="600">Blocks</text><text class="muted" x="420" y="366" text-anchor="middle">one renderer per type</text></g>
+  <g data-part="e-in-prose"><path data-flow d="M180 376V396H300V416"/></g>
+  <g data-part="e-in-blocks"><path data-flow d="M420 384V396H300V416"/><path d="M296 409L300 416L304 409"/></g>
+  <g data-part="insert"><rect class="box" x="208" y="416" width="184" height="48" rx="4"/><text x="300" y="436" text-anchor="middle" font-weight="600">Insert blocks</text><text class="muted" x="300" y="454" text-anchor="middle">back at their placeholders</text></g>
+  <g data-part="e-asm"><path data-flow d="M300 464V488"/><path d="M296 481L300 488L304 481"/></g>
+  <g data-part="assemble"><rect class="box" x="208" y="488" width="184" height="48" rx="4"/><text x="300" y="508" text-anchor="middle" font-weight="600">Assemble</text><text class="muted" x="300" y="526" text-anchor="middle">template, assets, islands</text></g>
+  <g data-part="e-out"><path data-flow d="M300 536V560"/><path d="M296 553L300 560L304 553"/></g>
+  <g data-part="out"><path class="box" d="M276 560H312L324 572V616H276Z"/><path d="M312 560V572H324"/><path class="muted" d="M284 584H312M284 592H316M284 600H304"/><text class="mono" x="340" y="592">index.html</text></g>
+</svg>
